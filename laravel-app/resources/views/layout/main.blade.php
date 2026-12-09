@@ -3456,5 +3456,6 @@
               $(document).ready(buildModuleTabs);
           })();
         </script>
-      </body>
+      @include('partials.christmas_santa')
+</body>
     </html>
