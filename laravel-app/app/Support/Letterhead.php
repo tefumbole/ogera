@@ -5,16 +5,16 @@ namespace App\Support;
 use App\GeneralSetting;
 
 /**
- * Resolves Beyond letterhead images (header / footer / watermark)
+ * Resolves Ogera letterhead images (header / footer / watermark)
  * for quotations, letters, and PDFs.
  *
- * Prefer General Settings uploads, then committed Beyond branding assets.
- * Never fall back to Alpha Bridge / apps/api system-assets letterheads.
+ * Prefer a real uploaded file, then the committed Ogera bands.
+ * Never fall back to another company's letterhead.
  */
 class Letterhead
 {
-    const BEYOND_HEADER = 'beyond-letterhead-header.png';
-    const BEYOND_FOOTER = 'beyond-letterhead-footer.png';
+    const BEYOND_HEADER = 'ogera-letterhead-header.png';
+    const BEYOND_FOOTER = 'ogera-letterhead-footer.png';
 
     /**
      * Variables for quotation browser views (call in the parent Blade).
@@ -203,7 +203,7 @@ class Letterhead
         $footerPath = self::locateBeyondOrConfigured($settings->email_footer ?? null, 'footer');
         $watermarkPath = self::locate($settings->email_water_mark ?? null)
             ?: self::locate($settings->site_logo ?? null)
-            ?: self::locateBranding('beyond-logo.png');
+            ?: self::locateBranding('ogera-logo.png');
 
         return [
             'has_header' => (bool) $headerPath,
@@ -222,8 +222,8 @@ class Letterhead
     }
 
     /**
-     * Install Beyond letterheads into public/logo and point general_settings at them
-     * when missing or still pointing at Alpha Bridge assets.
+     * Install the Ogera letterheads into public/logo and point general_settings
+     * at them when the current file is missing or belongs to another company.
      */
     public static function ensureSynced()
     {
@@ -284,6 +284,7 @@ class Letterhead
         return strpos($name, 'pdf-letterhead') !== false
             || strpos($name, 'letterhead-header-pdf-letterhead') !== false
             || strpos($name, 'letterhead-footer-pdf-letterhead') !== false
+            || strpos($name, 'beyond-letterhead') !== false
             || strpos($name, 'alpha') !== false
             || strpos($name, 'alphabridge') !== false;
     }
