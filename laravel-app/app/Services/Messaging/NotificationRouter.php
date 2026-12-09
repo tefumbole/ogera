@@ -77,6 +77,23 @@ class NotificationRouter
             return ['success' => true, 'skipped' => true, 'provider' => 'none'];
         }
 
+        $digits = preg_replace('/\D/', '', (string) $phone);
+        $tail = strlen($digits) >= 9 ? substr($digits, -9) : $digits;
+        $limitKey = 'wa-otp-once:'.substr(sha1($tail.'|'.$purpose), 0, 20);
+        $hourKey = 'wa-otp-hour:'.substr(sha1($tail), 0, 20);
+        $sentThisHour = 0;
+        if ($tail !== '') {
+            $sentThisHour = (int) \Illuminate\Support\Facades\Cache::get($hourKey, 0);
+            $held = ! \Illuminate\Support\Facades\Cache::add($limitKey, 1, now()->addMinutes(10));
+            if ($sentThisHour >= 3 || $held) {
+                return [
+                    'success' => false,
+                    'error' => 'A code was already sent. Wait 10 minutes before requesting another.',
+                    'provider' => 'none',
+                ];
+            }
+        }
+
         $message = WhatsAppMessage::otpMessage($otp, $purpose, $expiresMinutes);
         $purposeLabel = WhatsAppMessage::otpPurposeLabel($purpose);
         $minutes = max(1, (int) $expiresMinutes);
@@ -97,6 +114,12 @@ class NotificationRouter
                 $result['provider'] = 'twilio';
 
                 if (! empty($result['success']) || ! $this->twilioFallbackWasender()) {
+                    if (! empty($result['success'])) {
+                        $this->rememberOtpSend($tail, $hourKey, $sentThisHour);
+                    } elseif ($tail !== '') {
+                        \Illuminate\Support\Facades\Cache::forget($limitKey);
+                    }
+
                     return $result;
                 }
 
@@ -116,8 +139,21 @@ class NotificationRouter
 
         $result = $this->wasender->sendTextRaw($phone, $message);
         $result['provider'] = 'wasender';
+        if (! empty($result['success'])) {
+            $this->rememberOtpSend($tail, $hourKey, $sentThisHour);
+        } elseif ($tail !== '') {
+            \Illuminate\Support\Facades\Cache::forget($limitKey);
+        }
 
         return $result;
+    }
+
+    protected function rememberOtpSend($tail, $hourKey, $sentThisHour)
+    {
+        if ($tail === '') {
+            return;
+        }
+        \Illuminate\Support\Facades\Cache::put($hourKey, $sentThisHour + 1, now()->addMinutes(30));
     }
 
     /**

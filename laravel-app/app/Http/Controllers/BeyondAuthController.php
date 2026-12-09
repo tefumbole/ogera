@@ -220,6 +220,10 @@ class BeyondAuthController extends Controller
         $password = $request->password;
         $forceCustomer = $request->input('as') === 'customer';
 
+        if (\App\Support\BlockedParty::matches($identifier)) {
+            return back()->withInput()->withErrors(['identifier' => 'Invalid email/username or password.']);
+        }
+
         // Unified login: staff/admin (users) first, then Beyond customer — unless forced customer.
         if (! $forceCustomer) {
             $staffResponse = $this->attemptStaffLogin($request, $identifier, $password);

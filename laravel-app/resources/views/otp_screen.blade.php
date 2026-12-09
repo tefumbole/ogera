@@ -184,7 +184,7 @@
     @if(!empty($whatsapp_error))
         <div class="alert alert-warning">{{ $whatsapp_error }}</div>
     @endif
-    @if(!empty($local_otp_code))
+    @if(!empty($local_otp_code) && app()->environment('local'))
         <div class="alert" style="background:#eef6f1;color:var(--og-forest);border:1px solid var(--og-gold);">
             Your verification code: <strong style="letter-spacing:6px;font-size:1.4rem;color:var(--og-forest);">{{ $local_otp_code }}</strong>
         </div>

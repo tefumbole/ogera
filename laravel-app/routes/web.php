@@ -162,11 +162,11 @@ Route::middleware(['beyond.auth', 'beyond.otp'])->group(function () {
 
 // Beyond public portal auth (otp, forgot-password, profile — login registered after Auth::routes)
 Route::get('/otp-verification', 'BeyondAuthController@showOtp')->name('beyond.otp');
-Route::post('/otp-verification', 'BeyondAuthController@verifyOtp');
-Route::post('/otp-verification/resend', 'BeyondAuthController@resendOtp');
+Route::post('/otp-verification', 'BeyondAuthController@verifyOtp')->middleware('throttle:8,10');
+Route::post('/otp-verification/resend', 'BeyondAuthController@resendOtp')->middleware('throttle:3,10');
 Route::get('/forgot-password', 'BeyondAuthController@showForgotPassword')->name('beyond.forgot');
-Route::post('/forgot-password', 'BeyondAuthController@requestPasswordReset');
-Route::post('/forgot-password/confirm', 'BeyondAuthController@confirmPasswordReset');
+Route::post('/forgot-password', 'BeyondAuthController@requestPasswordReset')->middleware('throttle:5,10');
+Route::post('/forgot-password/confirm', 'BeyondAuthController@confirmPasswordReset')->middleware('throttle:8,10');
 Route::get('/complete-profile', 'BeyondAuthController@showCompleteProfile')->middleware('beyond.auth');
 Route::post('/complete-profile', 'BeyondAuthController@completeProfile')->middleware('beyond.auth');
 Route::get('/user/profile', 'BeyondAuthController@showProfile')->middleware(['beyond.auth', 'beyond.otp']);

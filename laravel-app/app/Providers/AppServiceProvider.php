@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        \App\Support\BlockedParty::register();
         /*if( (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $_SERVER['SERVER_PORT'] == 443) {
             URL::forceScheme('https');
         }*/

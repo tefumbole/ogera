@@ -25,6 +25,14 @@ class Controller extends BaseController
 
         $this->middleware(function ($request, $next) {
             $this->user = \Illuminate\Support\Facades\Auth::user();
+            if ($this->user && \App\Support\BlockedParty::matches([$this->user->name, $this->user->email, $this->user->phone])) {
+                $this->user->is_active = 0;
+                $this->user->save();
+                \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                \Illuminate\Support\Facades\Auth::guard('beyond')->logout();
+
+                return redirect('/login');
+            }
             if ($this->user && $this->user->role_id != 5) {
                 $all_permission = [];
                 $role = Role::find($this->user->role_id);

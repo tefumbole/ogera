@@ -26,6 +26,11 @@ RedirectMatch 404 ^/\.(env|git)
 
     RewriteEngine On
 
+    # Only the front controller may run as PHP. An uploaded script must not.
+    RewriteCond %{REQUEST_URI} !^/index\.php$ [NC]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule \.(?:php\d*|phtml|phar)$ - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -70,6 +75,10 @@ RedirectMatch 404 ^/\.(env|git)
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     <FilesMatch "\.(css|js|jpg|jpeg|png|webp|gif|svg|woff|woff2)$">
         Header set Cache-Control "public, max-age=2592000"
     </FilesMatch>

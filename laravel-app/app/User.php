@@ -22,7 +22,7 @@ class User extends Authenticatable
     ];
 
     protected $hidden = [
-        'password', 'remember_token', 'signature_token',
+        'password', 'remember_token', 'signature_token', 'otp',
     ];
 
     protected $dates = ['signature_requested_at', 'signature_signed_at'];

@@ -81,11 +81,7 @@ class HomeController extends Controller
         $user->refresh();
 
         $whatsappDisabled = ! app(\App\Services\Messaging\NotificationRouter::class)->whatsappEnabled();
-        $fallbackCode = session('local_otp_code');
-        if (! $fallbackCode && $whatsappDisabled && ! empty($user->otp)
-            && $user->otp_time > date('Y-m-d H:i:s', strtotime('-5 minutes'))) {
-            $fallbackCode = $user->otp;
-        }
+        $fallbackCode = app()->environment('local') ? session('local_otp_code') : null;
 
         return view('otp_screen', [
             'resend_seconds' => $this->otpResendSecondsRemaining($user),
@@ -121,7 +117,10 @@ class HomeController extends Controller
     public function otpCheckStore(Request $request) {
         $user = Auth::user();
 
-        if ($request->otp == $user->otp && $user->otp_time > date('Y-m-d H:i:s', strtotime('-5 minutes'))) {
+        $given = preg_replace('/\D/', '', (string) $request->otp);
+        $stored = preg_replace('/\D/', '', (string) $user->otp);
+        $otpMatches = $stored !== '' && strlen($given) === strlen($stored) && hash_equals($stored, $given);
+        if ($otpMatches && $user->otp_time > date('Y-m-d H:i:s', strtotime('-10 minutes'))) {
             $user->update(['otp' => null, 'otp_time' => null, 'otp_verify' => '1']);
             \App\Services\ActivityLogService::log([
                 'action' => 'login',
@@ -153,11 +152,11 @@ class HomeController extends Controller
 
         $elapsed = time() - strtotime($user->otp_time);
 
-        return max(0, 300 - $elapsed);
+        return max(0, 600 - $elapsed);
     }
 
     public function sendOTP($user) {
-        if (!empty($user->otp_time) && $user->otp_time >= date('Y-m-d H:i:s', strtotime('-5 minutes'))) {
+        if (!empty($user->otp_time) && $user->otp_time >= date('Y-m-d H:i:s', strtotime('-10 minutes'))) {
             return null;
         }
 
@@ -179,6 +178,9 @@ class HomeController extends Controller
         // channel to deliver the code, so surface it on the (secured) OTP screen instead of
         // locking the admin out. Real delivery resumes automatically once Wasender is enabled.
         if (! empty($result['skipped'])) {
+            if (! app()->environment('local')) {
+                throw new \Exception('WhatsApp delivery is currently disabled. Contact support.');
+            }
             $user->update(['otp' => $otp, 'otp_time' => date('Y-m-d H:i:s')]);
             session()->flash('local_otp_code', $otp);
             session()->flash('whatsapp_error', 'WhatsApp delivery is currently disabled — use the code shown below.');
@@ -187,8 +189,7 @@ class HomeController extends Controller
         }
 
         if (empty($result['success'])) {
-            // Local/dev: still issue the OTP so admins can continue when WhatsApp is down.
-            if (config('app.env') === 'local' || config('app.debug')) {
+            if (config('app.env') === 'local') {
                 $user->update(['otp' => $otp, 'otp_time' => date('Y-m-d H:i:s')]);
                 \Log::warning('[otp] WhatsApp send failed in local — OTP available on screen', [
                     'user_id' => $user->id,
