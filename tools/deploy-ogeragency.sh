@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 #
-# Deploy the Ogera ERP (laravel-app) to ogeragency.com.
+# Deploy the Ogera ERP (laravel-app) to the old shared-host account.
 #
-# This is the ONLY host Ogera deploys to. The account it lives on also hosts
+# The live site is deployed with tools/deploy-ogera-vps.sh. This account's
+# login shell is gone, so this script cannot update the site anymore.
+#
+# This used to be the only host Ogera deployed to. The account it lives on also hosts
 # alpha-bridge.net and other unrelated sites, so every path below is pinned to
 # ogeragency.com and the script refuses to run if that is tampered with.
 #

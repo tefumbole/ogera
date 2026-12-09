@@ -8,11 +8,12 @@ use Illuminate\Http\Request;
 class TrustProxies extends Middleware
 {
     /**
-     * The trusted proxies for this application.
+     * Nginx on Ogera's own host is the edge. Only the local proxy may
+     * supply forwarded headers; client-supplied values are ignored.
      *
      * @var array|string
      */
-    protected $proxies = '*';
+    protected $proxies = '127.0.0.1';
 
     /**
      * The headers that should be used to detect proxies.

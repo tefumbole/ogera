@@ -40,7 +40,8 @@
     "api:start": "npm run start --prefix apps/api",
     "version:bump": "node tools/bump-version.js",
     "version:sync": "node tools/bump-version.js --sync",
-    "deploy:ogeragency": "bash tools/deploy-ogeragency.sh",
+    "deploy:ogeragency": "bash tools/deploy-ogera-vps.sh",
+    "deploy:vps": "bash tools/deploy-ogera-vps.sh",
     "hooks:install": "bash tools/setup-git-hooks.sh",
     "restore-point": "bash tools/create-restore-point.sh"
   },
