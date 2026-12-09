@@ -90,7 +90,7 @@ if [[ "$WITH_UPLOADS" != "1" ]]; then
 fi
 
 echo "==> Sync application"
-rsync -az --delete --human-readable ${RSYNC_EXTRA[@]+"${RSYNC_EXTRA[@]}"} \
+rsync -az --delete --human-readable --chmod=D755,F644 ${RSYNC_EXTRA[@]+"${RSYNC_EXTRA[@]}"} \
     -e "ssh -o IdentitiesOnly=no -o IdentityFile=/dev/null -o StrictHostKeyChecking=accept-new" \
     --exclude='/vendor/' \
     --exclude='/node_modules/' \
@@ -117,18 +117,22 @@ remote "bash -s" <<EOF
 set -euo pipefail
 cd ${REMOTE_ROOT}
 export COMPOSER_MEMORY_LIMIT=-1
-composer install --no-dev --optimize-autoloader --no-interaction --no-progress -q
+# The laptop checkout is mode 700. Make the tree readable before PHP runs.
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/backups bootstrap/cache
+chmod 640 .env
+chgrp www-data .env
 chown -R www-data:www-data storage bootstrap/cache
 find storage bootstrap/cache -type d -exec chmod 775 {} +
 find storage bootstrap/cache -type f -exec chmod 664 {} +
-chmod 640 .env
-chgrp www-data .env
-PHP=/usr/bin/php7.4
-sudo -u www-data \$PHP artisan migrate --force
-sudo -u www-data \$PHP artisan config:cache
-sudo -u www-data \$PHP artisan route:cache || sudo -u www-data \$PHP artisan route:clear
-sudo -u www-data \$PHP artisan view:cache
+/usr/bin/php7.4 /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction --no-progress -q
+chown -R www-data:www-data storage bootstrap/cache
+sudo -u www-data /usr/bin/php7.4 ${REMOTE_ROOT}/artisan migrate --force
+sudo -u www-data /usr/bin/php7.4 ${REMOTE_ROOT}/artisan config:cache
+# A closure route (api/user) cannot be serialized, so the route cache is not used.
+sudo -u www-data /usr/bin/php7.4 ${REMOTE_ROOT}/artisan route:clear
+sudo -u www-data /usr/bin/php7.4 ${REMOTE_ROOT}/artisan view:cache
 chown -R www-data:www-data storage bootstrap/cache
 if [[ ! -e /etc/nginx/sites-enabled/ogera ]]; then
     cp ${REMOTE_ROOT}/deploy/nginx-ogera.conf /etc/nginx/sites-available/ogera
@@ -146,8 +150,13 @@ fi
 EOF
 
 echo "==> Verify on the VPS"
-code="$(remote "curl -s -o /dev/null -w '%{http_code}' --max-time 25 -H 'Host: ${DOMAIN}' http://127.0.0.1/" || echo 000)"
-echo "    Host ${DOMAIN} on the VPS -> HTTP ${code}"
+code="000"
+for _try in 1 2 3; do
+    code="$(remote "curl -sk -o /dev/null -w '%{http_code}' --max-time 25 --resolve ${DOMAIN}:443:127.0.0.1 https://${DOMAIN}/" || echo 000)"
+    [[ "$code" == "200" || "$code" == "302" ]] && break
+    sleep 1
+done
+echo "    https://${DOMAIN}/ on the VPS -> HTTP ${code}"
 if [[ "$code" != "200" && "$code" != "302" ]]; then
     echo "    WARNING: unexpected status. Check storage/logs/laravel.log on the host." >&2
     exit 1
