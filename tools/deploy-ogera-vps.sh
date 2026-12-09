@@ -90,7 +90,7 @@ if [[ "$WITH_UPLOADS" != "1" ]]; then
 fi
 
 echo "==> Sync application"
-rsync -az --delete --human-readable --chmod=D755,F644 ${RSYNC_EXTRA[@]+"${RSYNC_EXTRA[@]}"} \
+rsync -az --delete --human-readable ${RSYNC_EXTRA[@]+"${RSYNC_EXTRA[@]}"} \
     -e "ssh -o IdentitiesOnly=no -o IdentityFile=/dev/null -o StrictHostKeyChecking=accept-new" \
     --exclude='/vendor/' \
     --exclude='/node_modules/' \
