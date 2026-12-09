@@ -177,7 +177,7 @@ class BookingController extends Controller
                 $ending_date = $request->input('ending_date');
             }
             else {
-                $starting_date = date("Y-m-d", strtotime(date('Y-m-d', strtotime('-1 year', strtotime(date('Y-m-d') )))));
+                $starting_date = \App\Support\ListWindow::start(\App\Booking::class);
                 $ending_date = date("Y-m-d");
             }
 
@@ -225,7 +225,7 @@ class BookingController extends Controller
                 $ending_date = $request->input('ending_date');
             }
             else {
-                $starting_date = date("Y-m-d", strtotime(date('Y-m-d', strtotime('-1 year', strtotime(date('Y-m-d') )))));
+                $starting_date = \App\Support\ListWindow::start(\App\Booking::class);
                 $ending_date = date("Y-m-d");
             }
 
