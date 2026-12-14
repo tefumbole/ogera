@@ -11,6 +11,10 @@ class BeyondWasenderService
 
     public function isConfigured()
     {
+        if (\App\Services\Mai\MaiApiSend::enabled()) {
+            return true;
+        }
+
         $key = config('services.whatsapp.wasender_api_key');
         $session = config('services.whatsapp.wasender_session_id');
 
@@ -53,6 +57,15 @@ class BeyondWasenderService
      */
     public function sendTextRaw($phone, $message)
     {
+        if (\App\Services\Mai\MaiApiSend::enabled()) {
+            $to = $this->formatPhone($phone);
+            if (! $to) {
+                return ['success' => false, 'error' => 'Invalid WhatsApp number'];
+            }
+
+            return \App\Services\Mai\MaiApiSend::send(['to' => $to, 'text' => (string) $message]);
+        }
+
         if (! $this->isConfigured()) {
             if (app()->environment('local')) {
                 \Log::info('[beyond-whatsapp] Wasender not configured — message: '.$message);
